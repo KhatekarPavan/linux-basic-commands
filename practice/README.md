@@ -140,7 +140,7 @@ apt list --upgradable
 apt show nginx
 ```
 
-Here is the line from my Ubuntu session.
+This was the message at the end of `sudo apt update` in my Ubuntu session.
 
 ```text
 4 packages can be upgraded. Run 'apt list --upgradable' to see them.
@@ -178,5 +178,7 @@ cd -
 ```
 
 The sample files stay in the temporary folder. To repeat the exercise, start at **Make a small log** again.
+
+For the next step, try [the backup exercise](../lab/README.md), [jobs and processes](jobs.md) or [checking a web server](server.md).
 
 For more detail, open `man top`, `man free` or `man apt`. The [top manual](https://man7.org/linux/man-pages/man1/top.1.html) and [Ubuntu package guide](https://ubuntu.com/server/docs/how-to/software/package-management/) are also available online.

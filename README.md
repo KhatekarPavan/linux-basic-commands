@@ -1,8 +1,24 @@
 ![Linux commands by Pavan Khatekar. Ubuntu on AWS EC2.](assets/linux-commands.svg)
 
-I use one file, `pavan.txt`, to practise the commands below. It starts empty. By the end it has two lines, a backup and a set of permissions I can read from `ls -l`.
+I use `pavan.txt` for most of my file examples. Creating it takes one command. The more interesting question is why `ls` can show a filename that `cat` can't open.
 
-[Files and folders](#files-and-folders) · [Nano and vi](#editing-with-nano-and-vi) · [Permissions](#permissions-and-ownership) · [Reading top](#reading-top) · [Server and log practice](practice/README.md)
+**[Try the broken link exercise](lab/README.md)** · Restore `pavan.txt` from a backup and check the result in your own terminal. It takes a few minutes and runs without `sudo`.
+
+## Find a command by task
+
+| I want to… | Commands to try |
+| --- | --- |
+| [Move around and create a file](#files-and-folders) | `pwd`, `ls`, `cd`, `mkdir`, `touch`, `echo`, `cat` |
+| [Edit, copy and search](#editing-with-nano-and-vi) | `nano`, `vi`, `cp`, `mv`, `find`, `grep` |
+| [Check who can read a file](#permissions-and-ownership) | `id`, `groups`, `chmod`, `chown`, `umask`, `namei` |
+| [Use the shell](#the-shell) | `type`, `command -v`, `alias`, `printf`, `cut`, `tr`, `tee` |
+| [Read a live process list](#reading-top) | `top`, `ps`, `sleep` |
+| [Compare and recover files](practice/files.md) | `ln`, `stat`, `readlink`, `diff`, `sed`, `tar`, `zip`, `cmp` |
+| [Follow a background job](practice/jobs.md) | `jobs`, `bg`, `fg`, `wait`, `kill`, `pgrep`, `vmstat` |
+| [Check a server or a local web page](practice/server.md) | `df`, `du`, `findmnt`, `ss`, `ip`, `curl`, `journalctl` |
+| [Count failed requests](practice/README.md#4-which-page-failed-most-often) | `tail`, `wc`, `awk`, `sort`, `uniq` |
+
+For the steps below, use the same Bash terminal. The first example builds a two-line file, then makes a backup.
 
 ## Files and folders
 
@@ -122,6 +138,70 @@ I check two different parts of the line when I see **Permission denied**.
 
 Run `ls -l pavan.txt` again. If the ownership is already correct, skip `chown`.
 
+### Can I reach the file through its parent folders?
+
+```bash
+id
+groups
+ls -ld . ..
+namei -l "$PWD/pavan.txt"
+stat -c '%A %a %U %G %n' pavan.txt
+```
+
+`id` prints user and group IDs. `groups` lists group names. The `-d` in `ls -ld` shows the directory itself. In the output of `namei`, check each parent directory for search permission (`x`). The final `stat` command prints the symbolic and numeric modes, owner, group and name together.
+
+### How does a new file get its permissions?
+
+```bash
+(
+  umask 027
+  folder=$(mktemp -d) && cd "$folder" || exit 1
+  touch report.txt
+  mkdir reports
+  stat -c '%a %n' report.txt reports
+)
+```
+
+On a typical Ubuntu system without inherited default ACLs, the result is `640 report.txt` and `750 reports`. The mask removes permissions from the usual starting modes of 666 for files and 777 for directories. The parentheses keep the new mask and directory change inside a subshell.
+
+## The shell
+
+### Why does one command work in my terminal but fail in a script?
+
+```bash
+type cd
+type -a ls
+command -v grep
+printf '%s\n' "$PATH" | tr ':' '\n'
+```
+
+`cd` is a Bash builtin. `ls` can be an alias in an interactive shell. `command -v` shows what Bash would use for a name. The last line uses `tr` to print the directories in the search path one per line. A scheduled job can have a shorter path.
+
+Try `alias llnotes='ls -lah'` in this terminal. Run `llnotes` on the next line, then `unalias llnotes` to remove the shortcut.
+
+### Keep the error separate from the output
+
+```bash
+(
+  folder=$(mktemp -d) && cd "$folder" || exit 1
+  printf '%s\n' 'Pavan,Ubuntu' 'Pavan,EC2' > tools.csv
+  cat tools.csv missing.csv > rows.txt 2> errors.txt
+  echo "cat exit status: $?"
+  cut -d ',' -f 2 rows.txt | tr '[:lower:]' '[:upper:]' | tee tools.txt
+  cat errors.txt
+)
+```
+
+Here `cat` can read one file and cannot find the other. Its exit status is nonzero even though `rows.txt` contains two lines.
+
+| Operator or command | What happens here |
+| --- | --- |
+| `> rows.txt` | Sends normal output to a file. |
+| `2> errors.txt` | Saves the error message separately. |
+| `cut -d ',' -f 2` | Selects the second field in these simple comma-separated rows. |
+| `tr` | Converts lowercase letters to uppercase. |
+| `tee tools.txt` | Prints `UBUNTU` and `EC2` while saving both lines. |
+
 ## Reading top
 
 ```bash
@@ -157,6 +237,8 @@ top -b -n 2 -d 1 -p "$pid"
 Find **sleep** in the second reading. Its state should be `S` and its CPU use should be near zero. It is waiting for a timer. The `sleep` process finishes on its own after 15 seconds.
 
 For a one-time list, run `ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -n 6`. The CPU percentage in `ps` is a lifetime average, so it can look different from the latest reading in `top`.
+
+For a short experiment with job numbers and process IDs, try [following a shell job](practice/jobs.md).
 
 ## More Ubuntu practice
 
