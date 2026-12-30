@@ -1,19 +1,134 @@
-# Linux commands
+![Linux commands by Pavan Khatekar. Ubuntu on AWS EC2.](assets/linux-commands.svg)
 
-**Pavan Khatekar**  
-Ubuntu on AWS EC2
+I use one file, `pavan.txt`, to practise the commands below. It starts empty. By the end it has two lines, a backup and a set of permissions I can read from `ls -l`.
 
-When I ran `sudo apt update` on my EC2 instance, the last line said **4 packages can be upgraded**. So what did I just update? The package list. The four packages were still waiting.
+[Files and folders](#files-and-folders) · [Nano and vi](#editing-with-nano-and-vi) · [Permissions](#permissions-and-ownership) · [Reading top](#reading-top) · [Server and log practice](practice/README.md)
 
-These are my notes on the commands I use in Ubuntu and the parts of the output I check first.
+## Files and folders
 
-## What am I looking at in `top`?
+### Where am I?
+
+```bash
+whoami
+pwd
+ls
+ls -l
+ls -a
+```
+
+| Command | What I check |
+| --- | --- |
+| `whoami` | Which user am I running commands as? |
+| `pwd` | What is the full path of my current directory? |
+| `ls` | Which files and folders are visible here? |
+| `ls -l` | Who owns each entry, which permissions does it have and how big is it? |
+| `ls -a` | Are there any hidden names starting with a dot? Combine both options as `ls -la`. |
+
+### Make a directory inside a directory
+
+Use a fresh practice directory so the examples leave your other files alone.
+
+```bash
+mkdir -p ~/linux-practice/notes
+cd ~/linux-practice/notes
+pwd
+```
+
+On Ubuntu, if I log in as `ubuntu` with the usual home directory, the last line reads `/home/ubuntu/linux-practice/notes`.
+
+`mkdir notes` creates one directory under the current path. The `-p` option creates any missing parents too. Running the same `mkdir -p` command again keeps the existing files.
+
+To go up one level, use `cd ..`. Use `cd -` to come back. The shortcut `cd ~` takes you home.
+
+### Create an empty file
+
+```bash
+touch pavan.txt
+ls -l pavan.txt
+cat pavan.txt
+```
+
+For a new file, the size is **0 bytes**. `cat` prints the contents, so the prompt comes straight back. Running `touch` again updates timestamps and keeps any text already in the file.
+
+**Why did my file disappear after `touch .txt`?** The whole filename is `.txt`. A leading dot hides it from plain `ls`. Run `ls -a` to see it. In `pavan.txt`, the dot is in the middle, so the file is visible.
+
+### Write a line and add another
+
+Use a new practice file here. The first line replaces any existing contents.
+
+```bash
+echo "My name is Pavan Khatekar." > pavan.txt
+echo "I am practising Linux on Ubuntu." >> pavan.txt
+cat -n pavan.txt
+```
+
+```text
+     1  My name is Pavan Khatekar.
+     2  I am practising Linux on Ubuntu.
+```
+
+`echo` prints text. The shell sends that text to a file with `>` or appends it with `>>`. If I use a single `>` twice, only the second line survives. The line numbers come from `cat -n` and stay out of the file.
+
+## Editing with nano and vi
+
+Pick either editor. Both can open an existing file or create a new one when you save.
+
+| | Nano | vi |
+| --- | --- | --- |
+| Open | `nano pavan.txt` | `vi pavan.txt` |
+| Start typing | Move with the arrow keys and type. | Press `i` to enter insert mode. |
+| Save and exit | Press **Ctrl + O**, then **Enter**, then **Ctrl + X**. | Press **Esc**, type `:wq` and press **Enter**. |
+| Discard unsaved edits | Press **Ctrl + X**, then **N** if prompted. | Press **Esc**, type `:q!` and press **Enter**. |
+
+Try changing `Ubuntu` to `Ubuntu on EC2` on line 2. After saving, run `cat pavan.txt` to check the change.
+
+### Keep a backup and find it
+
+```bash
+cp -i pavan.txt pavan-copy.txt
+mv -i pavan-copy.txt pavan-backup.txt
+find . -type f -name 'pavan*.txt'
+grep -n 'Ubuntu' pavan.txt
+```
+
+`cp` makes a copy. `mv` renames the copy here. With `-i`, both ask before replacing an existing destination. `find` searches filenames from the current directory down. `grep -n` searches the text inside a file and prints matching line numbers.
+
+## Permissions and ownership
+
+```bash
+chmod 640 pavan.txt
+ls -l pavan.txt
+```
+
+Here is the start of an example line from `ls -l` for a file owned by the Ubuntu user.
+
+```text
+-rw-r----- 1 ubuntu ubuntu
+```
+
+| Part | Meaning |
+| --- | --- |
+| `-` | A regular file. A directory starts with `d`. |
+| `rw-` | The owner can read and write. That gives 4 + 2 = 6. |
+| `r--` | The group can read. That gives 4. |
+| `---` | Others have no permissions. That gives 0. |
+| `1` | One hard link points to this file. |
+| `ubuntu ubuntu` | The first name is the owner. The second is the group. |
+
+I check two different parts of the line when I see **Permission denied**.
+
+- **`chmod` changes permissions.** For example, `chmod 600 pavan.txt` leaves read and write access with the owner only. `chmod u+x script.sh` adds execute permission for the owner of an existing script.
+- **`chown` changes ownership.** If I accidentally created this practice file as root and the intended user and group are both `ubuntu`, I can run `sudo chown ubuntu:ubuntu pavan.txt`. To change just the owner, use `sudo chown ubuntu pavan.txt`. Check the account with `whoami` and its groups with `id` first.
+
+Run `ls -l pavan.txt` again. If the ownership is already correct, skip `chown`.
+
+## Reading top
 
 ```bash
 top
 ```
 
-The first few lines describe the whole machine. The rows below them describe individual processes. I start with the `id` value on the CPU line. If it reads `92.0 id`, the CPUs spent about 92% of that interval idle. Then I check which processes used CPU time.
+The CPU and memory lines in the default view describe the whole machine. The rows below them describe individual processes. I start with the `id` value on the CPU line. If it reads `92.0 id`, the CPUs spent about 92% of that interval idle. Then I check which processes used CPU time.
 
 | In the process list | What to look for |
 | --- | --- |
@@ -41,78 +156,12 @@ top -b -n 2 -d 1 -p "$pid"
 
 Find **sleep** in the second reading. Its state should be `S` and its CPU use should be near zero. It is waiting for a timer. The `sleep` process finishes on its own after 15 seconds.
 
-## How much room is left?
+For a one-time list, run `ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -n 6`. The CPU percentage in `ps` is a lifetime average, so it can look different from the latest reading in `top`.
 
-```bash
-free -h
-df -h /
-du -sh .
-lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
-```
+## More Ubuntu practice
 
-| Question | Where I look |
-| --- | --- |
-| Can another program fit in RAM? | In `free -h`, **available** estimates how much memory applications can use without swapping. Linux can reclaim some of its cache, so **free** alone can be misleading. |
-| Is the root filesystem nearly full? | In `df -h /`, read **Avail** and **Use%** on the row mounted at `/`. |
-| How much space does this directory take? | `du -sh .` adds up the disk usage of the current directory and its contents. |
-| Which device holds the root filesystem? | In `lsblk`, find `/` in **MOUNTPOINTS** and follow the tree back to its disk. |
+On my EC2 instance, `sudo apt update` ended with **4 packages can be upgraded**. Why were all four still waiting? I had refreshed the package list. Installing the upgrades was a separate step.
 
-One useful difference on EC2 is that a volume can grow before the filesystem does. If the sizes look different, compare the disk and partition in `lsblk` with the filesystem in `df`.
-
-## What did I log in to?
-
-```bash
-uname -r
-nproc
-uptime
-```
-
-- `uname -r` prints the running kernel release. For the Ubuntu version, use `grep '^PRETTY_NAME=' /etc/os-release`.
-- `nproc` counts the processing units available to the current process.
-- `uptime` shows how long the system has been running. The last three numbers are load averages over 1, 5 and 15 minutes. They include runnable tasks and tasks in uninterruptible sleep. A load of 1.00 does not mean 1% CPU.
-
-## Where did I put that file?
-
-| Command | What it does |
-| --- | --- |
-| `whoami` | Prints the effective username. |
-| `pwd` | Prints the full path of the current directory. |
-| `ls -la` | Shows hidden entries, permissions, owner, size and modification time. |
-| `mkdir -p ~/linux-practice/logs` | Creates the directory and any missing parents. Running it again keeps existing files. |
-| `cd ~/linux-practice` | Moves into the practice directory. The tilde stands for the home directory. |
-| `cd ..` | Moves up one directory. |
-| `cd -` | Returns to the previous working directory. |
-| `find . -type f -name '*.log'` | Searches below the current directory for log files. Quotes let `find` handle the wildcard. |
-
-## What changed after the package update?
-
-Here is the line from my Ubuntu session.
-
-```text
-4 packages can be upgraded. Run 'apt list --upgradable' to see them.
-```
-
-| Command | Effect |
-| --- | --- |
-| `sudo apt update` | Refreshes the local package index from the configured repositories. |
-| `apt list --upgradable` | Lists the installed packages for which newer versions are available. |
-| `apt show nginx` | Shows package details, including its version and dependencies. |
-| `sudo apt upgrade` | Installs available upgrades. Review the proposed changes before confirming. |
-
-The number four came from that session. Another run can show a different count.
-
-## Is the service responding?
-
-For an Ubuntu machine running Nginx under systemd, these checks answer three different questions.
-
-```bash
-systemctl is-active nginx
-curl -sS -o /dev/null -w 'HTTP %{http_code}\n' --max-time 5 http://127.0.0.1/
-journalctl -u nginx -n 20 --no-pager
-```
-
-1. `systemctl` reports the service state. An `active` service can still serve the wrong page.
-2. `curl` makes a local request to port 80, discards the body and prints the HTTP status. A 404 means a web server answered but could not find the requested page.
-3. `journalctl` shows the last 20 entries you can read for the unit. For a specific request, check the Nginx access and error logs too.
-
-For more detail, open `man top`, `man free` or `man apt`. The [top manual](https://man7.org/linux/man-pages/man1/top.1.html) and [Ubuntu package guide](https://ubuntu.com/server/docs/how-to/software/package-management/) are also available online.
+- [Check system load, memory and disk space](practice/README.md#1-check-the-kernel-and-load)
+- [Find the most frequent server error in a sample log](practice/README.md#4-which-page-failed-most-often)
+- [Read the package update message and check Nginx](practice/README.md#5-check-packages-and-services)

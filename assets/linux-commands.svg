@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 295" width="1200" height="295" role="img" aria-labelledby="title desc">
+  <title id="title">Linux commands by Pavan Khatekar</title>
+  <desc id="desc">Notes from Ubuntu on AWS EC2. Commands and the output to look for.</desc>
+  <rect width="1200" height="295" fill="#111d28"/>
+  <g font-family="'DejaVu Sans Mono', Consolas, monospace">
+    <text x="56" y="63" font-size="24" letter-spacing="1.2" fill="#89e4c6">Ubuntu on AWS EC2</text>
+    <text x="51" y="166" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="88" font-weight="bold" letter-spacing="-3.5" fill="#f4f6ee">Linux commands</text>
+    <text x="57" y="243" font-size="37" fill="#f4f6ee">Pavan Khatekar</text>
+    <text x="1128" y="205" text-anchor="end" font-size="170" font-weight="bold" fill="#89e4c6">&gt;<tspan fill="#ffc675">_</tspan></text>
+  </g>
+</svg>
